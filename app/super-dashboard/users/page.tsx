@@ -1,6 +1,25 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import NextImage from 'next/image';
+
+type Role = 'ADMIN' | 'SUPER_ADMIN' | 'DIRECTOR' | 'VC' | 'BURSAR';
+
+declare global {
+  interface Window {
+    __editingUserId?: string;
+  }
+}
+
+function isRole(value: string): value is Role {
+  return (
+    value === 'ADMIN' ||
+    value === 'SUPER_ADMIN' ||
+    value === 'DIRECTOR' ||
+    value === 'VC' ||
+    value === 'BURSAR'
+  );
+}
 
 export default function SuperDashboardUsersPage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -11,7 +30,7 @@ export default function SuperDashboardUsersPage() {
     id: string;
     email: string;
     name: string | null;
-    role: string;
+    role: Role;
     isActive: boolean;
     imageUrl: string | null;
     createdAt: string;
@@ -19,7 +38,7 @@ export default function SuperDashboardUsersPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("ADMIN");
+  const [role, setRole] = useState<Role>('ADMIN');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
 
@@ -52,9 +71,11 @@ export default function SuperDashboardUsersPage() {
     const src = user.imageUrl ?? `/api/user-image?key=${encodeURIComponent(`users/${user.id}.jpg`)}`;
     if (!failed) {
       return (
-        <img
+        <NextImage
           src={src}
           alt={user.name ?? user.email}
+          width={32}
+          height={32}
           className="h-8 w-8 rounded-full object-cover ring-1 ring-gray-200"
           onError={() => setFailed(true)}
         />
@@ -88,8 +109,9 @@ export default function SuperDashboardUsersPage() {
       }
       const data = await res.json();
       setUsers(data.users ?? []);
-    } catch (e: any) {
-      setError(e?.message ?? 'Failed to load users');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Failed to load users';
+      setError(message);
     } finally {
       setIsLoading(false);
     }
@@ -172,7 +194,7 @@ export default function SuperDashboardUsersPage() {
                       const raw = await fileToDataUrl(imageFile);
                       imageUrl = await resizeImageDataUrl(raw);
                     }
-                    const editingId = (window as any).__editingUserId as string | undefined;
+                    const editingId = window.__editingUserId;
                     const isEditing = Boolean(editingId);
                     const payload = isEditing
                       ? { id: editingId, name: fullName, email, password, role, isActive: true, ...(imageUrl ? { imageUrl } : {}) }
@@ -187,10 +209,11 @@ export default function SuperDashboardUsersPage() {
                       throw new Error(payload?.error ?? 'Failed to create user');
                     }
                     closeModal();
-                    ;(window as any).__editingUserId = undefined;
+                    window.__editingUserId = undefined;
                     await fetchUsers();
-                  } catch (e: any) {
-                    setError(e?.message ?? 'Failed to create user');
+                  } catch (e: unknown) {
+                    const message = e instanceof Error ? e.message : 'Failed to create user';
+                    setError(message);
                   } finally {
                     setIsSaving(false);
                   }
@@ -231,7 +254,10 @@ export default function SuperDashboardUsersPage() {
                   <select
                     className="rounded-md border border-gray-300 px-3 py-2"
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (isRole(v)) setRole(v);
+                    }}
                   >
                     <option value="ADMIN">Admin</option>
                     <option value="SUPER_ADMIN">Super Admin</option>
@@ -248,9 +274,11 @@ export default function SuperDashboardUsersPage() {
                     onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
                   />
                   {imagePreviewUrl && (
-                    <img
+                    <NextImage
                       src={imagePreviewUrl}
                       alt="Preview"
+                      width={96}
+                      height={96}
                       className="mt-1 h-24 w-24 rounded-md object-cover ring-1 ring-gray-200"
                     />
                   )}
@@ -319,11 +347,11 @@ export default function SuperDashboardUsersPage() {
                           setFullName(u.name ?? "");
                           setEmail(u.email);
                           setPassword("");
-                          setRole(u.role as any);
+                          setRole(u.role);
                           setImageFile(null);
                           setImagePreviewUrl(u.imageUrl ?? null);
                           // Store editing id using a hidden state variable
-                          (window as any).__editingUserId = u.id;
+                          window.__editingUserId = u.id;
                         }}
                       >
                         Edit
@@ -340,8 +368,9 @@ export default function SuperDashboardUsersPage() {
                               throw new Error(payload?.error ?? 'Failed to delete user');
                             }
                             await fetchUsers();
-                          } catch (e: any) {
-                            alert(e?.message ?? 'Failed to delete user');
+                          } catch (e: unknown) {
+                            const message = e instanceof Error ? e.message : 'Failed to delete user';
+                            alert(message);
                           }
                         }}
                       >

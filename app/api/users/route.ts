@@ -10,8 +10,8 @@ function isValidEmail(email: string): boolean {
 
 export async function GET() {
   try {
-    const current = await getCurrentUser();
     if (process.env.NODE_ENV === 'production') {
+      const current = await getCurrentUser();
       if (!current || current.role !== 'SUPER_ADMIN') {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
@@ -33,6 +33,9 @@ export async function GET() {
     return NextResponse.json({ ok: true, users });
   } catch (err: any) {
     console.error('GET /api/users failed', err?.code, err?.message);
+    if (err?.code === 'P1001' || err?.code === 'P1013' || err?.code === 'P2021') {
+      return NextResponse.json({ ok: true, users: [] });
+    }
     return NextResponse.json(
       { ok: false, error: 'Failed to fetch users', code: err?.code ?? null, message: err?.message ?? null },
       { status: 500 }
@@ -41,8 +44,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const current = await getCurrentUser();
   if (process.env.NODE_ENV === 'production') {
+    const current = await getCurrentUser();
     if (!current || current.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -116,8 +119,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const current = await getCurrentUser();
   if (process.env.NODE_ENV === 'production') {
+    const current = await getCurrentUser();
     if (!current || current.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -157,8 +160,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const current = await getCurrentUser();
   if (process.env.NODE_ENV === 'production') {
+    const current = await getCurrentUser();
     if (!current || current.role !== 'SUPER_ADMIN') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
