@@ -34,3 +34,30 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Prisma + Railway Postgres
+
+1. Install dependencies and generate the Prisma Client:
+
+   ```bash
+   npm install
+   npm run prisma:generate
+   ```
+
+2. Set your database connection:
+
+   - Copy `.env.example` to `.env`
+   - Set `DATABASE_URL` from your Railway Postgres service (enable SSL: `sslmode=require`)
+
+3. Run migrations (creates the `users` table and `role` enum):
+
+   ```bash
+   npm run prisma:migrate
+   ```
+
+4. Open Prisma Studio (optional):
+
+   ```bash
+   npm run prisma:studio
+   ```
+
