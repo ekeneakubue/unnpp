@@ -8,12 +8,8 @@ export async function GET() {
       select: {
         id: true,
         name: true,
-        projectTitle: true,
         email: true,
         phone: true,
-        ppSupervisorName: true,
-        awardLetterUrl: true,
-        acceptanceLetterUrl: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -36,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const { name, projectTitle, email, phone, ppSupervisorId, ppSupervisorName: providedSupervisorName, awardLetterUrl, acceptanceLetterUrl } = (body as Record<string, unknown>) ?? {};
+  const { name, email, phone } = (body as Record<string, unknown>) ?? {};
 
   if (typeof name !== 'string' || name.trim().length === 0) {
     return NextResponse.json({ error: 'Name is required' }, { status: 400 });
@@ -47,33 +43,14 @@ export async function POST(req: NextRequest) {
   if (phone && typeof phone !== 'string') {
     return NextResponse.json({ error: 'Phone must be a string' }, { status: 400 });
   }
-  if (projectTitle && typeof projectTitle !== 'string') {
-    return NextResponse.json({ error: 'projectTitle must be a string' }, { status: 400 });
-  }
-  if (ppSupervisorId && typeof ppSupervisorId !== 'string') {
-    return NextResponse.json({ error: 'ppSupervisorId must be a string' }, { status: 400 });
-  }
+  
 
   try {
-    // For now we store supervisor display name in ppSupervisorName
-    let ppSupervisorName: string | null = null;
-    if (typeof providedSupervisorName === 'string') {
-      ppSupervisorName = providedSupervisorName;
-    }
-    if (!ppSupervisorName && typeof ppSupervisorId === 'string') {
-      const found = await prisma.ppSupervisors.findUnique({ where: { id: ppSupervisorId }, select: { name: true } });
-      ppSupervisorName = found?.name ?? null;
-    }
-
     const created = await prisma.companies.create({
       data: {
         name: name.trim(),
-        projectTitle: typeof projectTitle === 'string' ? projectTitle : null,
         email: email && typeof email === 'string' ? email.toLowerCase().trim() : null,
         phone: typeof phone === 'string' ? phone : null,
-        ppSupervisorName,
-        awardLetterUrl: typeof awardLetterUrl === 'string' ? awardLetterUrl : null,
-        acceptanceLetterUrl: typeof acceptanceLetterUrl === 'string' ? acceptanceLetterUrl : null,
       },
       select: { id: true },
     });
@@ -96,7 +73,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const { id, name, projectTitle, email, phone, ppSupervisorId, ppSupervisorName: providedSupervisorName, awardLetterUrl, acceptanceLetterUrl } = (body as Record<string, unknown>) ?? {};
+  const { id, name, email, phone } = (body as Record<string, unknown>) ?? {};
 
   if (typeof id !== 'string' || id.trim().length === 0) {
     return NextResponse.json({ error: 'Id is required' }, { status: 400 });
@@ -104,16 +81,9 @@ export async function PUT(req: NextRequest) {
 
   const data: Record<string, unknown> = {};
   if (typeof name === 'string' && name.trim().length > 0) data.name = name.trim();
-  if (typeof projectTitle === 'string') data.projectTitle = projectTitle;
   if (typeof email === 'string') data.email = email.toLowerCase().trim();
   if (typeof phone === 'string') data.phone = phone;
-  if (typeof awardLetterUrl === 'string') data.awardLetterUrl = awardLetterUrl;
-  if (typeof acceptanceLetterUrl === 'string') data.acceptanceLetterUrl = acceptanceLetterUrl;
-  if (typeof providedSupervisorName === 'string') data.ppSupervisorName = providedSupervisorName;
-  else if (typeof ppSupervisorId === 'string') {
-    const found = await prisma.ppSupervisors.findUnique({ where: { id: ppSupervisorId }, select: { name: true } });
-    data.ppSupervisorName = found?.name ?? null;
-  }
+  
 
   try {
     const updated = await prisma.companies.update({ where: { id }, data, select: { id: true } });

@@ -44,6 +44,7 @@ export default async function SuperDashboardLayout({ children }: { children: Rea
           <Link href="/super-dashboard" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Overview</Link>
           <Link href="/super-dashboard/users" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Users</Link>
           <Link href="/super-dashboard/companies" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Companies</Link>
+			<Link href="/super-dashboard/projects" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Projects</Link>
           <Link href="/super-dashboard/pp-supervisors" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">PP Supervisors</Link>
           <Link href="/super-dashboard/settings" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Settings</Link>
         </nav>

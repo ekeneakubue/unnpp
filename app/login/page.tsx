@@ -26,7 +26,9 @@ export default function LoginPage() {
         const data = await res.json().catch(() => ({}));
         throw new Error(data?.error || 'Login failed');
       }
-      router.push('/dashboard');
+      const data = await res.json();
+      const target = data?.redirectTo || '/';
+      router.push(target);
       router.refresh();
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Login failed';

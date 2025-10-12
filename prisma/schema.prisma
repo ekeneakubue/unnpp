@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgres"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
 }
 
 model Users {
@@ -25,14 +25,11 @@ model Users {
 model Companies {
   id                  String   @id @default(uuid())
   name                String
-  projectTitle        String?
   email               String?
   phone               String?
-  ppSupervisorName    String?
-  awardLetterUrl      String?
-  acceptanceLetterUrl String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+  projects            Projects[]
 
   @@index([name])
   @@map("companies")
@@ -47,9 +44,26 @@ model PpSupervisors {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  projects  Projects[]
 
   @@index([isActive])
   @@map("pp_supervisors")
+}
+
+model Projects {
+  id                  String          @id @default(uuid())
+  companyId           String
+  company             Companies       @relation(fields: [companyId], references: [id])
+  projectTitle        String?
+  ppSupervisorId      String?
+  ppSupervisor        PpSupervisors?  @relation(fields: [ppSupervisorId], references: [id])
+  awardLetterUrl      String?
+  acceptanceLetterUrl String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([companyId])
+  @@map("projects")
 }
 
 enum Role {
