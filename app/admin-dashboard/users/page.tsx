@@ -104,10 +104,19 @@ export default function AdminDashboardUsersPage() {
         } catch {}
         throw new Error(reason);
       }
-      const data = await res.json();
-      const list = Array.isArray(data.users) ? data.users : [];
-      // Exclude SUPER_ADMIN from admin dashboard view
-      setUsers(list.filter((u: any) => u.role !== 'SUPER_ADMIN'));
+			const data = await res.json();
+			type UserRow = {
+				id: string;
+				email: string;
+				name: string | null;
+				role: Role;
+				isActive: boolean;
+				imageUrl: string | null;
+				createdAt: string;
+			};
+			const list: UserRow[] = Array.isArray(data.users) ? (data.users as UserRow[]) : [];
+			// Exclude SUPER_ADMIN from admin dashboard view
+			setUsers(list.filter((u) => u.role !== 'SUPER_ADMIN'));
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Failed to load users';
       setError(message);

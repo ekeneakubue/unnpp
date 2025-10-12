@@ -20,8 +20,8 @@ export async function GET() {
     });
     return NextResponse.json({ ok: true, projects: list });
   } catch (err: unknown) {
-    const code = err && typeof err === 'object' && 'code' in err ? (err as any).code : undefined;
-    const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : undefined;
+    const code = err && typeof err === 'object' && 'code' in err ? (err as { code?: string }).code : undefined;
+    const message = err && typeof err === 'object' && 'message' in err ? (err as { message?: string }).message : undefined;
     console.error('GET /api/projects failed', code, message);
     const errorMessage = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json({ ok: false, error: 'Failed to fetch projects', message: errorMessage }, { status: 500 });
@@ -87,8 +87,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, id: created.id }, { status: 201 });
   } catch (err: unknown) {
-    const code = err && typeof err === 'object' && 'code' in err ? (err as any).code : undefined;
-    const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : undefined;
+    const code = err && typeof err === 'object' && 'code' in err ? (err as { code?: string }).code : undefined;
+    const message = err && typeof err === 'object' && 'message' in err ? (err as { message?: string }).message : undefined;
     console.error('POST /api/projects failed', code, message);
     if (code === 'P2021') return NextResponse.json({ ok: false, error: 'Database not migrated: missing projects table. Run prisma db:push', code }, { status: 500 });
     if (code === 'P2003') return NextResponse.json({ ok: false, error: 'Invalid reference (company or supervisor)', code }, { status: 400 });
