@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
+
+declare global {
+  interface Window {
+    __editingPpId?: string;
+  }
+}
 
 export default function PPSupervisorsPage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -50,10 +57,12 @@ export default function PPSupervisorsPage() {
     const src = user.imageUrl ?? `/api/user-image?key=${encodeURIComponent(`users/${user.id}.jpg`)}`;
     if (!failed) {
       return (
-        <img
+        <Image
           src={src}
           alt={user.name ?? user.email}
           className="h-8 w-8 rounded-full object-cover ring-1 ring-gray-200"
+          width={32}
+          height={32}
           onError={() => setFailed(true)}
         />
       );
@@ -74,7 +83,14 @@ export default function PPSupervisorsPage() {
         throw new Error('Failed to load Supervisors');
       }
       const data = await res.json();
-      setUsers((data.supervisors ?? []).map((s: any) => ({
+      setUsers((data.supervisors ?? []).map((s: {
+        id: string;
+        email: string;
+        name: string;
+        isActive: boolean;
+        imageUrl: string | null;
+        createdAt: string;
+      }) => ({
         id: s.id,
         email: s.email,
         name: s.name,
@@ -82,8 +98,9 @@ export default function PPSupervisorsPage() {
         imageUrl: s.imageUrl,
         createdAt: s.createdAt,
       })));
-    } catch (e: any) {
-      setError(e?.message ?? 'Failed to load users');
+    } catch (e: unknown) {
+      const errorMessage = e instanceof Error ? e.message : 'Failed to load users';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -167,7 +184,7 @@ export default function PPSupervisorsPage() {
                       const raw = await fileToDataUrl(imageFile);
                       imageUrl = await resizeImageDataUrl(raw);
                     }
-                    const editingId = (window as any).__editingPpId as string | undefined;
+                    const editingId = window.__editingPpId;
                     const isEditing = Boolean(editingId);
                     const payload = isEditing
                       ? { id: editingId, name: fullName, email, password, isActive: true, ...(imageUrl ? { imageUrl } : {}) }
@@ -182,10 +199,11 @@ export default function PPSupervisorsPage() {
                       throw new Error(payload?.error ?? 'Failed to save');
                     }
                     closeModal();
-                    ;(window as any).__editingPpId = undefined;
+                    window.__editingPpId = undefined;
                     await fetchUsers();
-                  } catch (e: any) {
-                    setError(e?.message ?? 'Failed to save');
+                  } catch (e: unknown) {
+                    const errorMessage = e instanceof Error ? e.message : 'Failed to save';
+                    setError(errorMessage);
                   } finally {
                     setIsSaving(false);
                   }
@@ -230,10 +248,12 @@ export default function PPSupervisorsPage() {
                     onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
                   />
                   {imagePreviewUrl && (
-                    <img
+                    <Image
                       src={imagePreviewUrl}
                       alt="Preview"
                       className="mt-1 h-24 w-24 rounded-md object-cover ring-1 ring-gray-200"
+                      width={96}
+                      height={96}
                     />
                   )}
                 </div>
@@ -302,7 +322,7 @@ export default function PPSupervisorsPage() {
                             
                             setImageFile(null);
                             setImagePreviewUrl(u.imageUrl ?? null);
-                            (window as any).__editingPpId = u.id;
+                            window.__editingPpId = u.id;
                           }}
                         >
                           Edit
@@ -319,8 +339,9 @@ export default function PPSupervisorsPage() {
                                 throw new Error(payload?.error ?? 'Failed to delete');
                               }
                               await fetchUsers();
-                            } catch (e: any) {
-                              alert(e?.message ?? 'Failed to delete');
+                            } catch (e: unknown) {
+                              const errorMessage = e instanceof Error ? e.message : 'Failed to delete';
+                              alert(errorMessage);
                             }
                           }}
                         >

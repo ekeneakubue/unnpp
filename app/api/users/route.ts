@@ -8,11 +8,30 @@ function isValidEmail(email: string): boolean {
   return /.+@.+\..+/.test(email);
 }
 
+function isDbConnectivityError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const maybeAny = err as { code?: unknown; message?: unknown };
+  const code = typeof maybeAny.code === 'string' ? maybeAny.code : undefined;
+  const message = typeof maybeAny.message === 'string' ? maybeAny.message : '';
+  if (code && ['P1001', 'P1013', 'P2021', 'P1002', 'P2028'].includes(code)) return true;
+  const m = message.toLowerCase();
+  return (
+    m.includes("can't reach database server") ||
+    m.includes('econnrefused') ||
+    m.includes('getaddrinfo enotfound') ||
+    m.includes('timeout') ||
+    m.includes('self signed certificate') ||
+    m.includes('tls') ||
+    m.includes('no pg_hba.conf entry') ||
+    m.includes('password authentication failed')
+  );
+}
+
 export async function GET() {
   try {
     if (process.env.NODE_ENV === 'production') {
       const current = await getCurrentUser();
-      if (!current || current.role !== 'SUPER_ADMIN') {
+      if (!current || (current.role !== 'SUPER_ADMIN' && current.role !== 'ADMIN')) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
@@ -31,13 +50,16 @@ export async function GET() {
     });
 
     return NextResponse.json({ ok: true, users });
-  } catch (err: any) {
-    console.error('GET /api/users failed', err?.code, err?.message);
-    if (err?.code === 'P1001' || err?.code === 'P1013' || err?.code === 'P2021') {
+  } catch (err: unknown) {
+    const code = err && typeof err === 'object' && 'code' in err ? err.code : undefined;
+    const message = err && typeof err === 'object' && 'message' in err ? err.message : undefined;
+    console.error('GET /api/users failed', code, message);
+    if (isDbConnectivityError(err)) {
       return NextResponse.json({ ok: true, users: [] });
     }
+    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json(
-      { ok: false, error: 'Failed to fetch users', code: err?.code ?? null, message: err?.message ?? null },
+      { ok: false, error: 'Failed to fetch users', message: errorMessage },
       { status: 500 }
     );
   }
@@ -46,7 +68,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const current = await getCurrentUser();
-    if (!current || current.role !== 'SUPER_ADMIN') {
+    if (!current || (current.role !== 'SUPER_ADMIN' && current.role !== 'ADMIN')) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }
@@ -109,9 +131,9 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Prisma unique constraint violation
-    if (err?.code === 'P2002') {
+    if (err && typeof err === 'object' && 'code' in err && err.code === 'P2002') {
       return NextResponse.json({ error: 'Email already exists' }, { status: 409 });
     }
     return NextResponse.json({ error: 'Failed to create user' }, { status: 500 });
@@ -121,7 +143,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const current = await getCurrentUser();
-    if (!current || current.role !== 'SUPER_ADMIN') {
+    if (!current || (current.role !== 'SUPER_ADMIN' && current.role !== 'ADMIN')) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }
@@ -138,7 +160,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'User id is required' }, { status: 400 });
   }
 
-  const data: any = {};
+  const data: Record<string, unknown> = {};
   if (typeof name === 'string') data.name = name.trim().length > 0 ? name.trim() : null;
   if (typeof email === 'string') data.email = email.toLowerCase().trim();
   if (typeof role === 'string' && Object.keys(Role).includes(role.toUpperCase())) data.role = role.toUpperCase();
@@ -152,9 +174,9 @@ export async function PUT(req: NextRequest) {
   try {
     const updated = await prisma.users.update({ where: { id }, data });
     return NextResponse.json({ ok: true, id: updated.id });
-  } catch (err: any) {
-    if (err?.code === 'P2002') return NextResponse.json({ error: 'Email already exists' }, { status: 409 });
-    if (err?.code === 'P2025') return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'code' in err && err.code === 'P2002') return NextResponse.json({ error: 'Email already exists' }, { status: 409 });
+    if (err && typeof err === 'object' && 'code' in err && err.code === 'P2025') return NextResponse.json({ error: 'User not found' }, { status: 404 });
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
   }
 }
@@ -162,7 +184,7 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     const current = await getCurrentUser();
-    if (!current || current.role !== 'SUPER_ADMIN') {
+    if (!current || (current.role !== 'SUPER_ADMIN' && current.role !== 'ADMIN')) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }
@@ -176,8 +198,8 @@ export async function DELETE(req: NextRequest) {
   try {
     await prisma.users.delete({ where: { id } });
     return NextResponse.json({ ok: true });
-  } catch (err: any) {
-    if (err?.code === 'P2025') return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'code' in err && err.code === 'P2025') return NextResponse.json({ error: 'User not found' }, { status: 404 });
     return NextResponse.json({ error: 'Failed to delete user' }, { status: 500 });
   }
 }

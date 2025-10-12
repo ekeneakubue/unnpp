@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Home() {
   return (
@@ -36,7 +37,7 @@ export default function Home() {
               />
             </svg>
           </div> */}
-          <img src="/images/unn-logo.png" alt="" className="w-20 rounded"/>
+          <Image src="/images/unn-logo.png" alt="UNN Logo" className="w-20 rounded" width={80} height={80} priority />
         </div>
         
         {/* Title */}

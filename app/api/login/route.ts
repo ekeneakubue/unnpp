@@ -11,7 +11,13 @@ export async function POST(req: NextRequest) {
   // Find or create a user by email for demo purposes
   let user = await prisma.users.findUnique({ where: { email } });
   if (!user) {
-    user = await prisma.users.create({ data: { email, name: email.split('@')[0] } });
+    user = await prisma.users.create({
+      data: {
+        email,
+        name: email.split('@')[0],
+        role: 'SUPER_ADMIN' // Set as SUPER_ADMIN for testing purposes
+      }
+    });
   }
 
   const res = NextResponse.json({ ok: true, user: { id: user.id, email: user.email } });

@@ -3,9 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgres"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgres"
+  url      = env("DATABASE_URL")
 }
 
 model Users {
@@ -29,7 +28,6 @@ model Companies {
   projectTitle        String?
   email               String?
   phone               String?
-  website             String?
   ppSupervisorName    String?
   awardLetterUrl      String?
   acceptanceLetterUrl String?

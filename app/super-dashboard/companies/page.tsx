@@ -15,7 +15,6 @@ interface CompanyItem {
   projectTitle: string | null;
   email: string | null;
   phone: string | null;
-  website: string | null;
   ppSupervisorName: string | null;
   awardLetterUrl: string | null;
   acceptanceLetterUrl: string | null;
@@ -37,6 +36,8 @@ export default function SuperDashboardCompaniesPage() {
   const [saving, setSaving] = useState<boolean>(false);
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
   const [companiesLoading, setCompaniesLoading] = useState<boolean>(false);
+  const [companiesError, setCompaniesError] = useState<string | null>(null);
+  const [supervisorsError, setSupervisorsError] = useState<string | null>(null);
   const [isViewOpen, setIsViewOpen] = useState<boolean>(false);
   const [viewCompany, setViewCompany] = useState<CompanyItem | null>(null);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
@@ -53,55 +54,89 @@ export default function SuperDashboardCompaniesPage() {
     void fetchCompanies();
   }, []);
 
+  const withTimeout = (ms: number) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ms);
+    return { controller, cleanup: () => clearTimeout(timeout) };
+  };
+
   const fetchSupervisors = async () => {
     setLoading(true);
+    setSupervisorsError(null);
+    const { controller, cleanup } = withTimeout(10000);
     try {
-      const response = await fetch('/api/pp-supervisors');
+      const response = await fetch('/api/pp-supervisors', { signal: controller.signal, headers: { Accept: 'application/json' } });
       if (!response.ok) {
         const errText = await response.text().catch(() => '');
         console.error('Failed to fetch supervisors:', response.status, errText);
+        setSupervisorsError('Unable to load supervisors. Please try again.');
         return;
       }
-      let data: any = null;
+      let data: { ok: boolean; supervisors?: Supervisor[] } | null = null;
       try {
         data = await response.json();
-      } catch (parseErr) {
+      } catch {
         console.error('Failed to parse supervisors response JSON');
+        setSupervisorsError('Invalid supervisors response.');
         return;
       }
       if (data?.ok && Array.isArray(data.supervisors)) {
         const activeSupervisors = data.supervisors.filter((s: Supervisor) => s.isActive);
         setSupervisors(activeSupervisors);
+      } else {
+        setSupervisorsError('Supervisors response malformed.');
       }
     } catch (error) {
-      console.error('Failed to fetch supervisors:', error);
+      if ((error as Error)?.name === 'AbortError') {
+        setSupervisorsError('Supervisors request timed out.');
+      } else {
+        console.error('Failed to fetch supervisors:', error);
+        setSupervisorsError('Failed to fetch supervisors.');
+      }
     } finally {
+      cleanup();
       setLoading(false);
     }
   };
 
   const fetchCompanies = async () => {
     setCompaniesLoading(true);
+    setCompaniesError(null);
+    const { controller, cleanup } = withTimeout(10000);
     try {
-      const res = await fetch('/api/companies');
+      const res = await fetch('/api/companies', { signal: controller.signal, headers: { Accept: 'application/json' } });
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         console.error('Failed to fetch companies', res.status, errText);
+        setCompaniesError('Unable to load companies. Please try again.');
+        setCompanies([]);
         return;
       }
-      let data: any = null;
+      let data: { ok: boolean; companies?: CompanyItem[] } | null = null;
       try {
         data = await res.json();
       } catch {
         console.error('Failed to parse companies JSON');
+        setCompaniesError('Invalid companies response.');
+        setCompanies([]);
         return;
       }
       if (data?.ok && Array.isArray(data.companies)) {
         setCompanies(data.companies as CompanyItem[]);
+      } else {
+        setCompaniesError('Companies response malformed.');
+        setCompanies([]);
       }
     } catch (e) {
-      console.error('Failed to fetch companies', e);
+      if ((e as Error)?.name === 'AbortError') {
+        setCompaniesError('Companies request timed out.');
+      } else {
+        console.error('Failed to fetch companies', e);
+        setCompaniesError('Failed to fetch companies.');
+      }
+      setCompanies([]);
     } finally {
+      cleanup();
       setCompaniesLoading(false);
     }
   };
@@ -160,6 +195,24 @@ export default function SuperDashboardCompaniesPage() {
           Add Company
         </button>
       </div>
+
+      {(supervisorsError || companiesError) && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center justify-between">
+          <div>
+            {supervisorsError && <div>{supervisorsError}</div>}
+            {companiesError && <div>{companiesError}</div>}
+          </div>
+          <div className="flex gap-2">
+            {supervisorsError && (
+              <button className="rounded px-2 py-1 text-red-700 ring-1 ring-red-200 hover:bg-red-100" onClick={fetchSupervisors}>Retry Supervisors</button>
+            )}
+            {companiesError && (
+              <button className="rounded px-2 py-1 text-red-700 ring-1 ring-red-200 hover:bg-red-100" onClick={fetchCompanies}>Retry Companies</button>
+            )}
+          </div>
+        </div>
+      )}
+
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => {

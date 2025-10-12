@@ -5,7 +5,10 @@ declare global {
 }
 
 const prismaClientSingleton = () => {
-  return new PrismaClient();
+  const isDev = process.env.NODE_ENV !== 'production';
+  return new PrismaClient({
+    log: isDev ? ['query', 'error', 'warn'] : ['error'],
+  });
 };
 
 export const prisma: PrismaClient = global.prismaGlobal ?? prismaClientSingleton();

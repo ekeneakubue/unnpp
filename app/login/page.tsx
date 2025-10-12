@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,8 +28,9 @@ export default function LoginPage() {
       }
       router.push('/dashboard');
       router.refresh();
-    } catch (err: any) {
-      setError(err?.message || 'Login failed');
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Login failed';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -38,7 +40,7 @@ export default function LoginPage() {
     <div className="min-h-screen grid place-items-center p-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 border border-gray-300 rounded-lg p-8 bg-white">
         <div className='my-4'>
-          <div className="flex justify-center"><img className="w-16 rounded" src="/images/unn-logo.png" alt="" /></div>
+          <div className="flex justify-center"><Image className="w-16 rounded" src="/images/unn-logo.png" alt="UNN Logo" width={64} height={64} priority /></div>
           <h1 className="text-xl font-semibold text-center">Physical Planning Portal</h1>
           <p className="text-gray-600 text-sm text-center">Enter your email and password to continue</p>
         </div>
