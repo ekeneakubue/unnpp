@@ -9,7 +9,7 @@ export async function getCurrentUser(): Promise<Users | null> {
   try {
     const user = await prisma.users.findUnique({ where: { id: userId } });
     return user ?? null;
-  } catch (err) {
+  } catch {
     // Gracefully handle DB connectivity issues to avoid crashing layouts
     if (process.env.NODE_ENV !== 'production') {
       console.warn('getCurrentUser: DB unavailable, returning null');

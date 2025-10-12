@@ -12,7 +12,7 @@ interface CompanyItem {
 
 export default function SuperDashboardCompaniesPage() {
 	const [isOpen, setIsOpen] = useState(false);
-	const [selectedSupervisor, setSelectedSupervisor] = useState<string>('');
+	// removed unused selectedSupervisor
 	const [companyName, setCompanyName] = useState<string>('');
 	const [companyEmail, setCompanyEmail] = useState<string>('');
 	const [companyPhone, setCompanyPhone] = useState<string>('');
@@ -53,9 +53,7 @@ export default function SuperDashboardCompaniesPage() {
 		fetchCompanies();
 	}, []);
 
-	const handleDeleteCompany = async (_id: string) => {};
-	const openViewModal = (_c: CompanyItem) => {};
-	const openEditModal = (_c: CompanyItem) => {};
+// stubs removed to avoid unused warnings
 
 	return (
 		<div className="space-y-2">
@@ -68,7 +66,6 @@ export default function SuperDashboardCompaniesPage() {
 					type="button"
 					onClick={() => {
 						setIsOpen(true);
-						setSelectedSupervisor('');
 						setCompanyName('');
 						setCompanyEmail('');
 						setCompanyPhone('');
@@ -83,7 +80,6 @@ export default function SuperDashboardCompaniesPage() {
 				<div className="fixed inset-0 z-50 flex items-center justify-center">
 					<div className="absolute inset-0 bg-black/50" onClick={() => {
 						setIsOpen(false);
-						setSelectedSupervisor('');
 						setCompanyName('');
 						setCompanyEmail('');
 						setCompanyPhone('');
@@ -128,7 +124,6 @@ export default function SuperDashboardCompaniesPage() {
 										}
 										await fetchCompanies();
 										setIsOpen(false);
-										setSelectedSupervisor('');
 										setCompanyName('');
 										setCompanyEmail('');
 										setCompanyPhone('');

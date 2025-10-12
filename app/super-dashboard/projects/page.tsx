@@ -346,7 +346,7 @@ export default function ProjectsPage() {
               </tr>
             ) : (
               projects.map((p) => (
-                <tr key={c.id} className="hover:bg-gray-50">
+                <tr key={p.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 text-sm text-gray-900">{p.projectTitle ?? '—'}</td>
                   <td className="px-4 py-3 text-sm text-gray-700">{p.company?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-sm text-gray-700">{p.ppSupervisor?.name ?? '—'}</td>
