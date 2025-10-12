@@ -11,8 +11,10 @@ export default function LogoutButton() {
     if (loading) return;
     setLoading(true);
     try {
-      await fetch('/api/logout', { method: 'POST' });
+      const res = await fetch('/api/logout', { method: 'POST' });
+      if (!res.ok) throw new Error('Logout failed');
       router.push('/login');
+      router.refresh();
     } finally {
       setLoading(false);
     }

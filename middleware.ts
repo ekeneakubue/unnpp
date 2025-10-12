@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { cookies } from 'next/headers';
 import { getDashboardPathForRole } from '@/lib/roles';
 
 export const config = {
@@ -15,9 +14,8 @@ export const config = {
 export async function middleware(req: NextRequest) {
   try {
     const url = new URL(req.url);
-    const cookieStore = await cookies();
-    const userId = cookieStore.get('userId')?.value;
-    const role = cookieStore.get('role')?.value as any;
+    const userId = req.cookies.get('userId')?.value;
+    const role = req.cookies.get('role')?.value as any;
     if (!userId || !role) {
       return NextResponse.redirect(new URL('/login', url));
     }
