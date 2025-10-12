@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
+import NextImage from 'next/image';
 
 declare global {
   interface Window {
@@ -57,7 +57,7 @@ export default function PPSupervisorsPage() {
     const src = user.imageUrl ?? `/api/user-image?key=${encodeURIComponent(`users/${user.id}.jpg`)}`;
     if (!failed) {
       return (
-        <Image
+        <NextImage
           src={src}
           alt={user.name ?? user.email}
           className="h-8 w-8 rounded-full object-cover ring-1 ring-gray-200"
@@ -121,7 +121,7 @@ export default function PPSupervisorsPage() {
 
   async function resizeImageDataUrl(dataUrl: string, maxSize = 256, quality = 0.8): Promise<string> {
     return await new Promise((resolve, reject) => {
-      const img = new Image();
+      const img = new window.Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
         let { width, height } = img;
@@ -248,7 +248,7 @@ export default function PPSupervisorsPage() {
                     onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
                   />
                   {imagePreviewUrl && (
-                    <Image
+                    <NextImage
                       src={imagePreviewUrl}
                       alt="Preview"
                       className="mt-1 h-24 w-24 rounded-md object-cover ring-1 ring-gray-200"
