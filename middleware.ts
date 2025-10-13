@@ -15,7 +15,7 @@ export async function middleware(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const userId = req.cookies.get('userId')?.value;
-    const role = req.cookies.get('role')?.value as any;
+    const role = req.cookies.get('role')?.value as unknown as 'ADMIN' | 'SUPER_ADMIN' | 'DIRECTOR' | 'VC' | 'BURSAR' | undefined;
     if (!userId || !role) {
       return NextResponse.redirect(new URL('/login', url));
     }
