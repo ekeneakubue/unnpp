@@ -5,6 +5,16 @@ import NextImage from 'next/image';
 
 type Role = 'ADMIN' | 'SUPER_ADMIN' | 'DIRECTOR' | 'VC' | 'BURSAR';
 
+type UserRow = {
+	id: string;
+	email: string;
+	name: string | null;
+	role: Role;
+	isActive: boolean;
+	imageUrl: string | null;
+	createdAt: string;
+};
+
 declare global {
   interface Window {
     __editingUserId?: string;
@@ -104,19 +114,7 @@ export default function AdminDashboardUsersPage() {
         } catch {}
         throw new Error(reason);
       }
-			const data = await res.json() as {
-				ok?: boolean;
-				users?: UserRow[];
-			};
-			type UserRow = {
-				id: string;
-				email: string;
-				name: string | null;
-				role: Role;
-				isActive: boolean;
-				imageUrl: string | null;
-				createdAt: string;
-			};
+			const data = await res.json() as { ok?: boolean; users?: UserRow[] };
 			const list: UserRow[] = Array.isArray(data.users) ? data.users : [];
 			// Exclude SUPER_ADMIN from admin dashboard view
 			setUsers(list.filter((u) => u.role !== 'SUPER_ADMIN'));
