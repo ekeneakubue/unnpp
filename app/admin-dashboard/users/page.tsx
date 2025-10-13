@@ -104,7 +104,10 @@ export default function AdminDashboardUsersPage() {
         } catch {}
         throw new Error(reason);
       }
-			const data = await res.json();
+			const data = await res.json() as {
+				ok?: boolean;
+				users?: UserRow[];
+			};
 			type UserRow = {
 				id: string;
 				email: string;
@@ -114,7 +117,7 @@ export default function AdminDashboardUsersPage() {
 				imageUrl: string | null;
 				createdAt: string;
 			};
-			const list: UserRow[] = Array.isArray(data.users) ? (data.users as UserRow[]) : [];
+			const list: UserRow[] = Array.isArray(data.users) ? data.users : [];
 			// Exclude SUPER_ADMIN from admin dashboard view
 			setUsers(list.filter((u) => u.role !== 'SUPER_ADMIN'));
     } catch (e: unknown) {
