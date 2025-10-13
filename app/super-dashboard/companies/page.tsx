@@ -90,13 +90,12 @@ export default function SuperDashboardCompaniesPage() {
 							<button
 								type="button"
 								className="rounded-md px-2 py-1 text-gray-600 hover:bg-gray-100"
-								onClick={() => {
-									setIsOpen(false);
-									setSelectedSupervisor('');
-									setCompanyName('');
-									setCompanyEmail('');
-									setCompanyPhone('');
-								}}
+									onClick={() => {
+										setIsOpen(false);
+										setCompanyName('');
+										setCompanyEmail('');
+										setCompanyPhone('');
+									}}
 								aria-label="Close"
 							>
 								✕
@@ -170,7 +169,6 @@ export default function SuperDashboardCompaniesPage() {
 										className="rounded-md px-4 py-2 text-gray-700 hover:bg-gray-100" 
 										onClick={() => {
 											setIsOpen(false);
-											setSelectedSupervisor('');
 											setCompanyName('');
 											setCompanyEmail('');
 											setCompanyPhone('');
