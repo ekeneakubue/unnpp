@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import NavLink from '@/app/components/NavLink';
 import LogoutButton from './LogoutButton';
 import { getCurrentUser } from '@/lib/session';
 import Image from 'next/image';
@@ -7,8 +8,14 @@ export default async function SuperDashboardLayout({ children }: { children: Rea
   const currentUser = await getCurrentUser();
 
   return (
-    <div className="min-h-screen grid [grid-template-columns:240px_1fr]">
-      <aside className="p-4 border-r border-gray-200 flex flex-col justify-between">
+    <div className="min-h-screen grid grid-cols-1 md:[grid-template-columns:240px_1fr]">
+      <div className="p-2 md:hidden">
+        <label htmlFor="sidebar-toggle" className="inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-gray-800 bg-white">
+          ☰ Menu
+        </label>
+      </div>
+      <input id="sidebar-toggle" type="checkbox" className="peer hidden md:hidden" />
+      <aside className="p-4 border-b md:border-b-0 md:border-r border-gray-200 hidden peer-checked:block md:flex md:flex-col md:justify-between">
         {/* User Profile Section */}
         {currentUser && (
           <div className="mb-6 pb-4 border-b border-gray-200">
@@ -41,12 +48,12 @@ export default async function SuperDashboardLayout({ children }: { children: Rea
         )}
 
         <nav className="grid gap-2">
-          <Link href="/super-dashboard" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Overview</Link>
-          <Link href="/super-dashboard/users" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Users</Link>
-          <Link href="/super-dashboard/companies" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Companies</Link>
-			<Link href="/super-dashboard/projects" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Projects</Link>
-          <Link href="/super-dashboard/pp-supervisors" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">PP Supervisors</Link>
-          <Link href="/super-dashboard/settings" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Settings</Link>
+          <NavLink toggleId="sidebar-toggle" href="/super-dashboard" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Overview</NavLink>
+          <NavLink toggleId="sidebar-toggle" href="/super-dashboard/users" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Users</NavLink>
+          <NavLink toggleId="sidebar-toggle" href="/super-dashboard/companies" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Companies</NavLink>
+			<NavLink toggleId="sidebar-toggle" href="/super-dashboard/projects" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Projects</NavLink>
+          <NavLink toggleId="sidebar-toggle" href="/super-dashboard/pp-supervisors" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">PP Supervisors</NavLink>
+          <NavLink toggleId="sidebar-toggle" href="/super-dashboard/settings" className="block px-3 py-2 rounded-md text-gray-900 hover:bg-gray-100">Settings</NavLink>
         </nav>
         <div className="pt-4 border-t border-gray-200">
           <LogoutButton />

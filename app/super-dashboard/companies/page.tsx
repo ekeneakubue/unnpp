@@ -20,6 +20,14 @@ export default function SuperDashboardCompaniesPage() {
 	const [companies, setCompanies] = useState<CompanyItem[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [isViewOpen, setIsViewOpen] = useState(false);
+	const [viewCompany, setViewCompany] = useState<CompanyItem | null>(null);
+	const [isEditOpen, setIsEditOpen] = useState(false);
+	const [editSaving, setEditSaving] = useState(false);
+	const [editCompanyId, setEditCompanyId] = useState('');
+	const [editName, setEditName] = useState('');
+	const [editEmail, setEditEmail] = useState('');
+	const [editPhone, setEditPhone] = useState('');
 
 	async function fetchCompanies() {
 		try {
@@ -53,7 +61,33 @@ export default function SuperDashboardCompaniesPage() {
 		fetchCompanies();
 	}, []);
 
-// stubs removed to avoid unused warnings
+	async function handleDeleteCompany(id: string) {
+		if (!confirm('Delete this company?')) return;
+		try {
+			const res = await fetch(`/api/companies?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+			if (!res.ok) {
+				const errText = await res.text().catch(() => '');
+				console.error('Failed to delete company', res.status, errText);
+				return;
+			}
+			await fetchCompanies();
+		} catch (e) {
+			console.error('Delete company error', e);
+		}
+	}
+
+	function openViewModal(c: CompanyItem) {
+		setViewCompany(c);
+		setIsViewOpen(true);
+	}
+
+	function openEditModal(c: CompanyItem) {
+		setIsEditOpen(true);
+		setEditCompanyId(c.id);
+		setEditName(c.name);
+		setEditEmail(c.email ?? '');
+		setEditPhone(c.phone ?? '');
+	}
 
 	return (
 		<div className="space-y-2">
@@ -202,6 +236,7 @@ export default function SuperDashboardCompaniesPage() {
 								<th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Email</th>
 								<th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Phone</th>
 								<th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Created</th>
+								<th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Actions</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-gray-200 bg-white">
@@ -220,6 +255,13 @@ export default function SuperDashboardCompaniesPage() {
 										<td className="px-4 py-3 text-sm text-gray-700">{c.email ?? '—'}</td>
 										<td className="px-4 py-3 text-sm text-gray-700">{c.phone ?? '—'}</td>
 										<td className="px-4 py-3 text-sm text-gray-500">{new Date(c.createdAt).toLocaleDateString()}</td>
+										<td className="px-4 py-3 text-right text-sm">
+											<div className="inline-flex gap-2">
+												<button type="button" className="rounded border px-2 py-1 text-gray-700 hover:bg-gray-100" onClick={() => openViewModal(c)}>View</button>
+												<button type="button" className="rounded border px-2 py-1 text-gray-700 hover:bg-gray-100" onClick={() => openEditModal(c)}>Edit</button>
+												<button type="button" className="rounded border px-2 py-1 text-red-700 hover:bg-red-50" onClick={() => handleDeleteCompany(c.id)}>Delete</button>
+											</div>
+										</td>
 									</tr>
 								))
 							)}
@@ -227,6 +269,85 @@ export default function SuperDashboardCompaniesPage() {
 					</table>
 				</div>
 			</div>
+
+			{isViewOpen && viewCompany && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center">
+					<div className="absolute inset-0 bg-black/50" onClick={() => { setIsViewOpen(false); setViewCompany(null); }} />
+					<div className="relative z-10 w-full max-w-lg rounded-lg bg-white p-6 shadow-lg">
+						<div className="mb-2 text-lg font-semibold">Company Details</div>
+						<div className="grid gap-2 text-sm text-gray-800">
+							<div><span className="text-gray-600">Name:</span> {viewCompany.name}</div>
+							<div><span className="text-gray-600">Email:</span> {viewCompany.email ?? '—'}</div>
+							<div><span className="text-gray-600">Phone:</span> {viewCompany.phone ?? '—'}</div>
+							<div><span className="text-gray-600">Created:</span> {new Date(viewCompany.createdAt).toLocaleString()}</div>
+						</div>
+						<div className="mt-4 flex justify-end">
+							<button type="button" className="rounded-md px-4 py-2 text-gray-700 hover:bg-gray-100" onClick={() => { setIsViewOpen(false); setViewCompany(null); }}>Close</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{isEditOpen && (
+				<div className="fixed inset-0 z-50 flex items-center justify-center">
+					<div className="absolute inset-0 bg-black/50" onClick={() => setIsEditOpen(false)} />
+					<div className="relative z-10 w-full max-w-lg rounded-lg bg-white p-6 shadow-lg">
+						<div className="flex items-center justify-between">
+							<h2 className="text-lg font-semibold">Edit Company</h2>
+							<button type="button" className="rounded-md px-2 py-1 text-gray-600 hover:bg-gray-100" onClick={() => setIsEditOpen(false)}>✕</button>
+						</div>
+						<div className="mt-4">
+							<form
+								onSubmit={async (e) => {
+									e.preventDefault();
+									try {
+										setEditSaving(true);
+										const res = await fetch('/api/companies', {
+											method: 'PUT',
+											headers: { 'Content-Type': 'application/json' },
+											body: JSON.stringify({
+												id: editCompanyId,
+												name: editName,
+												email: editEmail || undefined,
+												phone: editPhone || undefined,
+											}),
+										});
+										if (!res.ok) {
+											const errText = await res.text().catch(() => '');
+											console.error('Failed to update company', res.status, errText);
+											return;
+										}
+										await fetchCompanies();
+										setIsEditOpen(false);
+									} catch (err) {
+										console.error('Error updating company:', err);
+									} finally {
+										setEditSaving(false);
+									}
+								}}
+								className="grid gap-3"
+							>
+								<label className="grid gap-1">
+									<span className="text-sm text-gray-700">Company Name</span>
+									<input className="rounded-md border border-gray-300 px-3 py-2" value={editName} onChange={(e) => setEditName(e.target.value)} />
+								</label>
+								<label className="grid gap-1">
+									<span className="text-sm text-gray-700">Email</span>
+									<input type="email" className="rounded-md border border-gray-300 px-3 py-2" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+								</label>
+								<label className="grid gap-1">
+									<span className="text-sm text-gray-700">Phone</span>
+									<input type="tel" className="rounded-md border border-gray-300 px-3 py-2" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
+								</label>
+								<div className="mt-2 flex justify-end gap-2">
+									<button type="button" className="rounded-md px-4 py-2 text-gray-700 hover:bg-gray-100" onClick={() => setIsEditOpen(false)}>Cancel</button>
+									<button type="submit" disabled={editSaving || editName.trim().length === 0} className="rounded-md bg-gray-900 px-4 py-2 text-white hover:bg-gray-800 disabled:opacity-60 disabled:cursor-not-allowed">{editSaving ? 'Saving...' : 'Save'}</button>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
